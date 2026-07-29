@@ -3,12 +3,10 @@ import {
     Text,
     StyleSheet,
     ScrollView,
-    KeyboardAvoidingView,
-    Platform,
-    Alert,
-    SafeAreaView,
-    TouchableOpacity
+    TouchableOpacity,
+    StatusBar,
 } from "react-native";
+import {SafeAreaView} from "react-native-safe-area-context";
 // Bibliotecas pessoais
 import {Input} from "@/components/input";
 import{Button} from "@/components/button";
@@ -23,7 +21,8 @@ export default function Home(){
     }
 
     return(
-        <SafeAreaView style={{flex: 1, backgroundColor: "#EFEBDE"}}>
+        <SafeAreaView style={{flex: 1, backgroundColor: "#FCFAF4"}}>
+            <StatusBar barStyle="dark-content" backgroundColor="EFEBDE" />
             <View style={styles.navTop}>
 
                 <TouchableOpacity style={styles.navItem} onPress={() =>{}}>
@@ -31,7 +30,7 @@ export default function Home(){
                     <Text style={[styles.navItemTextInactive, styles.navItemTextSelected]}>Horários</Text>
                 </TouchableOpacity>
 
-                <TouchableOpacity style={styles.navItem} onPress={() => router.push("/cardapio")}>
+                <TouchableOpacity style={styles.navItem} onPress={() => router.push("/")}>
                     <MaterialCommunityIcons name="coffee-outline" size={18} color="#333" />
                     <Text style={styles.navItemTextInactive}>Cardápio do RU</Text>
                 </TouchableOpacity>
@@ -97,6 +96,14 @@ const styles = StyleSheet.create({
         padding: 24,
         borderTopLeftRadius: 40,
         borderTopRightRadius: 40,
+    },
+    blueBackground: {
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        height: 200,
+        backgroundColor: "#C8D5EC",
     },
 
 
