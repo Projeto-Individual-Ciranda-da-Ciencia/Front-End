@@ -3,18 +3,14 @@ import {View, Text, StyleSheet, ScrollView, KeyboardAvoidingView, Platform, Aler
 // Bibliotecas pessoais
 import {Input} from "@/components/input";
 import{Button} from "@/components/button";
+import {router} from "expo-router";
 
 export default function IndexPage(){
     const[email, setEmail] = useState("");
     const[password, setPassword] = useState("");
 
     function handleSignin(){
-
-        if(!email.trim() || !password.trim()){
-            return Alert.alert("Erro", "Email e senha não podem ser vazios.")
-        }
-
-        Alert.alert("Bem-vindo", `Login realizado com: ${email}`);
+        router.navigate("/home");
     }
 
 
