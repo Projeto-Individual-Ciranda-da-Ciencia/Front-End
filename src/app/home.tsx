@@ -30,7 +30,7 @@ export default function Home(){
                     <Text style={[styles.navItemTextInactive, styles.navItemTextSelected]}>Horários</Text>
                 </TouchableOpacity>
 
-                <TouchableOpacity style={styles.navItem} onPress={() => router.push("/")}>
+                <TouchableOpacity style={styles.navItem} onPress={() => router.push("/cardapio")}>
                     <MaterialCommunityIcons name="coffee-outline" size={18} color="#333" />
                     <Text style={styles.navItemTextInactive}>Cardápio do RU</Text>
                 </TouchableOpacity>
