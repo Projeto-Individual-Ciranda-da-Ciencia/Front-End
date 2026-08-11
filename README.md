@@ -34,7 +34,7 @@ Certifique-se de ter instalado em sua máquina:
 
 1. **Clone este repositório:**
    ```bash
-   git clone <url-do-repositorio>
+   git clone https://github.com/Projeto-Individual-Ciranda-da-Ciencia/Front-End
 2. **Instale as depedencias:**
    ```bash
    npm install
@@ -45,7 +45,8 @@ Certifique-se de ter instalado em sua máquina:
 * Abra o aplicativo Expo Go no seu celular.
 * Escaneie o QR Code que aparecerá no terminal ou na janela do navegador.
 * Para rodar na web, pressione a tecla w no terminal.
-### Equipe e Autoria
+  
+## Equipe e Autoria
 Discente/Desenvolvedor: Pedro Henrique Apolinário da Silva
 
 Orientador: Prof. Rafael Perazzo
