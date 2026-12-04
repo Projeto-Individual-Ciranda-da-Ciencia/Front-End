@@ -8,9 +8,6 @@ import {
 } from "react-native";
 import {SafeAreaView} from "react-native-safe-area-context";
 // Bibliotecas pessoais
-import {Input} from "@/components/input";
-import{Button} from "@/components/button";
-import {useState} from "react";
 import {router} from "expo-router";
 import {Feather, MaterialCommunityIcons} from "@expo/vector-icons";
 import HorariosScreen from "@/components/horarioScreen";
@@ -22,7 +19,7 @@ export default function Home(){
 
     return(
         <SafeAreaView style={{flex: 1, backgroundColor: "#FCFAF4"}}>
-            <StatusBar barStyle="dark-content" backgroundColor="EFEBDE" />
+            <StatusBar barStyle="dark-content" backgroundColor="#EFEBDE" />
             <View style={styles.navTop}>
 
                 <TouchableOpacity style={styles.navItem} onPress={() =>{}}>
@@ -43,7 +40,7 @@ export default function Home(){
             </View>
 
             <View style={{flex:1,backgroundColor:"#C8D5EC"}}>
-                <ScrollView>
+                <ScrollView contentContainerStyle={{ flexGrow: 1 }} bounces={false} overScrollMode="never">
                     <Text style={styles.welcomeUserTitle}>Olá, Pedro!</Text>
                     <Text style={styles.subTitle}>Quadro de Horários</Text>
                     <HorariosScreen></HorariosScreen>
