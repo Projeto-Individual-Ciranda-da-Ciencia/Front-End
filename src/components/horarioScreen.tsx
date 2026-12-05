@@ -12,6 +12,20 @@ import { Feather } from "@expo/vector-icons";
 import { getHorarios, syncHorariosSigaa, DiaSchedule } from "@/services/api";
 import { useSigaaAuth } from "@/contexts/SigaaAuthContext";
 
+const NOMES_DIAS_SEMANA: Record<number, string> = {
+    1: "Segunda",
+    2: "Terça",
+    3: "Quarta",
+    4: "Quinta",
+    5: "Sexta",
+    6: "Sábado",
+};
+
+function getDiaAtualNome(): string {
+    const hoje = new Date().getDay(); // 0 = Domingo, 1 = Segunda ... 6 = Sábado
+    return NOMES_DIAS_SEMANA[hoje] ?? "Segunda";
+}
+
 interface DayAccordionProps {
     data: DiaSchedule;
     isInitiallyOpen?: boolean;
@@ -29,6 +43,11 @@ function DayAccordion({ data, isInitiallyOpen = false }: DayAccordionProps) {
             >
                 <Feather name={isOpen ? "chevron-up" : "chevron-down"} size={24} color="#000" />
                 <Text style={styles.dayTitle}>{data.day}</Text>
+                {data.classes.length > 0 && (
+                    <View style={styles.badge}>
+                        <Text style={styles.badgeText}>{data.classes.length}</Text>
+                    </View>
+                )}
             </TouchableOpacity>
 
             {isOpen && (
@@ -63,6 +82,8 @@ export default function HorariosScreen() {
     const [tempSenha, setTempSenha] = useState("");
     const [syncError, setSyncError] = useState<string | null>(null);
 
+    const diaHoje = getDiaAtualNome();
+
     useEffect(() => {
         let active = true;
 
@@ -70,16 +91,26 @@ export default function HorariosScreen() {
             try {
                 setLoading(true);
                 setError(null);
+                setSyncError(null);
 
                 if (credentials?.login && credentials?.senha) {
                     try {
-                        const synced = await syncHorariosSigaa(credentials.login, credentials.senha);
+                        const synced = await syncHorariosSigaa(
+                            credentials.login,
+                            credentials.senha
+                        );
                         if (active) {
                             setSchedule(synced);
                             return;
                         }
-                    } catch {
-                        // Se falhar na sincronização automática, tenta carregar os horários padrão como fallback
+                    } catch (syncErr) {
+                        if (active) {
+                            const msg =
+                                syncErr instanceof Error
+                                    ? syncErr.message
+                                    : "Falha na sincronização automática com o SIGAA.";
+                            setSyncError(msg);
+                        }
                     }
                 }
 
@@ -114,11 +145,7 @@ export default function HorariosScreen() {
             setTempSenha("");
         } catch (err) {
             const msg = err instanceof Error ? err.message : "Falha ao sincronizar com o SIGAA.";
-            if (modalVisible) {
-                setSyncError(msg);
-            } else {
-                setError(msg);
-            }
+            setSyncError(msg);
         } finally {
             setSyncing(false);
         }
@@ -135,19 +162,19 @@ export default function HorariosScreen() {
         }
     }
 
-    function handleModalConfirm() {
+    async function handleModalConfirm() {
         if (!tempLogin.trim() || !tempSenha.trim()) {
             setSyncError("Informe usuário e senha do SIGAA.");
             return;
         }
-        setCredentials(tempLogin, tempSenha);
+        await setCredentials(tempLogin, tempSenha, false);
         executarSincronizacao(tempLogin, tempSenha);
     }
 
     if (loading) {
         return (
             <View style={styles.card}>
-                <ActivityIndicator size="large" color="#000" />
+                <ActivityIndicator size="large" color="#000" style={{ marginTop: 24 }} />
             </View>
         );
     }
@@ -180,8 +207,19 @@ export default function HorariosScreen() {
                 </TouchableOpacity>
             </View>
 
-            {schedule.map((item, index) => (
-                <DayAccordion key={item.id} data={item} isInitiallyOpen={index === 0} />
+            {syncError && !modalVisible ? (
+                <View style={styles.warningBanner}>
+                    <Feather name="alert-circle" size={16} color="#B00020" />
+                    <Text style={styles.warningText}>{syncError}</Text>
+                </View>
+            ) : null}
+
+            {schedule.map((item) => (
+                <DayAccordion
+                    key={item.id}
+                    data={item}
+                    isInitiallyOpen={item.day === diaHoje}
+                />
             ))}
 
             <Modal
@@ -268,6 +306,21 @@ const styles = StyleSheet.create({
         fontWeight: "600",
         color: "#000",
     },
+    warningBanner: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 8,
+        backgroundColor: "#FDECEA",
+        paddingHorizontal: 12,
+        paddingVertical: 10,
+        borderRadius: 12,
+        marginBottom: 16,
+    },
+    warningText: {
+        flex: 1,
+        fontSize: 12,
+        color: "#B00020",
+    },
     dayContainer: {
         marginBottom: 24,
     },
@@ -280,6 +333,18 @@ const styles = StyleSheet.create({
     dayTitle: {
         fontSize: 24,
         fontWeight: "600",
+    },
+    badge: {
+        backgroundColor: "#EFEBDE",
+        paddingHorizontal: 8,
+        paddingVertical: 2,
+        borderRadius: 12,
+        marginLeft: 4,
+    },
+    badgeText: {
+        fontSize: 12,
+        fontWeight: "600",
+        color: "#333",
     },
     timeText: {
         fontSize: 14,
