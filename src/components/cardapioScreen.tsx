@@ -1,34 +1,79 @@
-import { useState } from "react";
-import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
-import { Feather } from '@expo/vector-icons';
+import { useEffect, useState } from "react";
+import { View, Text, TouchableOpacity, ActivityIndicator, StyleSheet } from "react-native";
+import { Feather } from "@expo/vector-icons";
+import { getCardapio } from "@/services/api";
 
-const MENU_DATA = [
-    {
-        id: "1",
-        dateLabel: "Hoje",
-        categories: [
-            { title: "Select", items: ["Virado Paulista", "Frango a milanesa"] },
-            { title: "Tradicional", items: ["Feijoada", "Frango"] },
-            { title: "Vegetariano", items: ["Coxinha vegetariana"] },
-            { title: "NaGrelha", items: ["Bife"] },
-            { title: "Suco", items: ["Manga", "Uva"] },
-            { title: "Sobremesa", items: ["Bolo"] },
-        ]
-    },
-    {
-        id: "2",
-        dateLabel: "Amanhã",
-        categories: [
-            { title: "Tradicional", items: ["Iscas de Carne", "Linguiça"] },
-            { title: "Vegetariano", items: ["Soja ao molho"] },
-            { title: "Suco", items: ["Goiaba", "Acerola"] },
-        ]
-    }
-];
+interface CategoriaMenu {
+    title: string;
+    items: string[];
+}
+
+interface DiaMenu {
+    id: string;
+    dateLabel: string;
+    categories: CategoriaMenu[];
+}
 
 export default function CardapioScreen() {
+    const [menuDays, setMenuDays] = useState<DiaMenu[]>([]);
     const [dayIndex, setDayIndex] = useState(0);
-    const currentDay = MENU_DATA[dayIndex];
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
+
+    useEffect(() => {
+        let active = true;
+
+        async function loadMenu() {
+            try {
+                setLoading(true);
+                setError(null);
+                const data: DiaMenu[] = await getCardapio();
+                if (active) {
+                    setMenuDays(data);
+                    setDayIndex(0);
+                }
+            } catch (err) {
+                if (active) {
+                    setError(err instanceof Error ? err.message : "Erro ao buscar cardápio.");
+                }
+            } finally {
+                if (active) {
+                    setLoading(false);
+                }
+            }
+        }
+
+        loadMenu();
+        return () => {
+            active = false;
+        };
+    }, []);
+
+    if (loading) {
+        return (
+            <View style={styles.card}>
+                <ActivityIndicator size="large" color="#000" />
+            </View>
+        );
+    }
+
+    if (error) {
+        return (
+            <View style={styles.card}>
+                <Text style={styles.emptyText}>{error}</Text>
+            </View>
+        );
+    }
+
+    if (menuDays.length === 0) {
+        return (
+            <View style={styles.card}>
+                <Text style={styles.emptyText}>Nenhum cardápio disponível.</Text>
+            </View>
+        );
+    }
+
+    const currentDay = menuDays[dayIndex];
 
     function handlePreviousDay() {
         if (dayIndex > 0) {
@@ -37,7 +82,7 @@ export default function CardapioScreen() {
     }
 
     function handleNextDay() {
-        if (dayIndex < MENU_DATA.length - 1) {
+        if (dayIndex < menuDays.length - 1) {
             setDayIndex(dayIndex + 1);
         }
     }
@@ -51,8 +96,8 @@ export default function CardapioScreen() {
 
                 <Text style={styles.daySelectorText}>{currentDay.dateLabel}</Text>
 
-                <TouchableOpacity onPress={handleNextDay} disabled={dayIndex === MENU_DATA.length - 1}>
-                    <Feather name="arrow-right" size={24} color={dayIndex === MENU_DATA.length - 1 ? "#ccc" : "#000"} />
+                <TouchableOpacity onPress={handleNextDay} disabled={dayIndex === menuDays.length - 1}>
+                    <Feather name="arrow-right" size={24} color={dayIndex === menuDays.length - 1 ? "#ccc" : "#000"} />
                 </TouchableOpacity>
             </View>
 
@@ -108,5 +153,12 @@ const styles = StyleSheet.create({
         fontSize: 16,
         color: "#333",
         marginBottom: 4,
-    }
+    },
+    emptyText: {
+        fontSize: 14,
+        color: "#888",
+        fontStyle: "italic",
+        textAlign: "center",
+        marginTop: 12,
+    },
 });

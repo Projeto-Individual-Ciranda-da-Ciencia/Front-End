@@ -1,50 +1,72 @@
-import {useState} from "react";
-import {View, Text, StyleSheet, ScrollView, KeyboardAvoidingView, Platform, Alert} from "react-native";
-// Bibliotecas pessoais
-import {Input} from "@/components/input";
-import{Button} from "@/components/button";
-import {router} from "expo-router";
+import { useState } from "react";
+import {
+    View,
+    Text,
+    StyleSheet,
+    ScrollView,
+    KeyboardAvoidingView,
+    Platform,
+    Alert,
+} from "react-native";
+import { Input } from "@/components/input";
+import { Button } from "@/components/button";
+import { router } from "expo-router";
+import { useSigaaAuth } from "@/contexts/SigaaAuthContext";
 
-export default function IndexPage(){
-    const[email, setEmail] = useState("");
-    const[password, setPassword] = useState("");
+export default function IndexPage() {
+    const { setCredentials } = useSigaaAuth();
+    const [usuario, setUsuario] = useState("");
+    const [password, setPassword] = useState("");
 
-    function handleSignin(){
+    function handleSignin() {
+        if (!usuario.trim() || !password.trim()) {
+            Alert.alert("Campos obrigatórios", "Informe seu usuário e senha do SIGAA.");
+            return;
+        }
+
+        setCredentials(usuario, password);
+        setPassword(""); // limpa variável local após guardar no contexto em memória
         router.navigate("/home");
     }
 
-
-    return(
+    return (
         <KeyboardAvoidingView
-            style={{ flex:1, backgroundColor: "#FFFCF5" }}
-            behavior={Platform.select({ios: "padding", android:"height"})}>
-            <ScrollView contentContainerStyle={styles.mainContainer} keyboardShouldPersistTaps="handled"  showsVerticalScrollIndicator={true}>
+            style={{ flex: 1, backgroundColor: "#FFFCF5" }}
+            behavior={Platform.select({ ios: "padding", android: "height" })}
+        >
+            <ScrollView
+                contentContainerStyle={styles.mainContainer}
+                keyboardShouldPersistTaps="handled"
+                showsVerticalScrollIndicator={true}
+            >
+                <View style={styles.welcome}>
+                    <Text style={styles.title}>Bem-vindo(a)!</Text>
+                </View>
 
-                    <View style={styles.welcome}>
-                        <Text style={styles.title}>Bem-vindo(a)!</Text>
-                    </View>
+                <View style={styles.card}>
+                    <Input
+                        placeholder="Usuário SIGAA"
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                        value={usuario}
+                        onChangeText={setUsuario}
+                    />
+                    <Input
+                        placeholder="Senha"
+                        secureTextEntry
+                        value={password}
+                        onChangeText={setPassword}
+                    />
+                    <Button label="Entrar" onPress={handleSignin} />
 
-                    <View style={styles.card}>
-                        <Input
-                            placeholder="E-mail"
-                            keyboardType="email-address"
-                            onChangeText={setEmail}/>
-                        <Input
-                            placeholder="Senha"
-                            secureTextEntry
-                            onChangeText={setPassword}/>
-                        <Button
-                            label="Entrar"
-                            onPress={handleSignin}/>
-
-                        <Text style={styles.footerText}>
-                            <Text style={styles.highlightedText}>Atenção!</Text> Utilize as credenciais do <Text style={styles.highlightedText}>SIGAA</Text>.
-                        </Text>
-                    </View>
-
+                    <Text style={styles.footerText}>
+                        <Text style={styles.highlightedText}>Atenção!</Text> Utilize as credenciais do{" "}
+                        <Text style={styles.highlightedText}>SIGAA</Text>.
+                    </Text>
+                </View>
             </ScrollView>
         </KeyboardAvoidingView>
-    )
+    );
 }
 
 const styles = StyleSheet.create({
