@@ -1,21 +1,13 @@
 import { useEffect, useState } from "react";
 import { View, Text, TouchableOpacity, ActivityIndicator, StyleSheet } from "react-native";
 import { Feather } from "@expo/vector-icons";
-import { getCardapio } from "@/services/api";
+import { getCardapio, CardapioSemanalDTO, DiaCardapioDTO } from "@/services/api";
 
-interface CategoriaMenu {
-    title: string;
-    items: string[];
-}
-
-interface DiaMenu {
-    id: string;
-    dateLabel: string;
-    categories: CategoriaMenu[];
-}
+type TipoRefeicao = "almoco" | "jantar";
 
 export default function CardapioScreen() {
-    const [menuDays, setMenuDays] = useState<DiaMenu[]>([]);
+    const [cardapio, setCardapio] = useState<CardapioSemanalDTO | null>(null);
+    const [tipoRefeicao, setTipoRefeicao] = useState<TipoRefeicao>("almoco");
     const [dayIndex, setDayIndex] = useState(0);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -27,9 +19,9 @@ export default function CardapioScreen() {
             try {
                 setLoading(true);
                 setError(null);
-                const data: DiaMenu[] = await getCardapio();
+                const data = await getCardapio();
                 if (active) {
-                    setMenuDays(data);
+                    setCardapio(data);
                     setDayIndex(0);
                 }
             } catch (err) {
@@ -49,6 +41,11 @@ export default function CardapioScreen() {
         };
     }, []);
 
+    function handleSelectTipo(novoTipo: TipoRefeicao) {
+        setTipoRefeicao(novoTipo);
+        setDayIndex(0);
+    }
+
     if (loading) {
         return (
             <View style={styles.card}>
@@ -65,7 +62,10 @@ export default function CardapioScreen() {
         );
     }
 
-    if (menuDays.length === 0) {
+    const refeicaoAtual = tipoRefeicao === "almoco" ? cardapio?.almoco : cardapio?.jantar;
+    const menuDays: DiaCardapioDTO[] = refeicaoAtual?.dias ?? [];
+
+    if (!cardapio || menuDays.length === 0) {
         return (
             <View style={styles.card}>
                 <Text style={styles.emptyText}>Nenhum cardápio disponível.</Text>
@@ -73,45 +73,116 @@ export default function CardapioScreen() {
         );
     }
 
-    const currentDay = menuDays[dayIndex];
+    const safeIndex = Math.min(dayIndex, menuDays.length - 1);
+    const currentDay: DiaCardapioDTO = menuDays[safeIndex];
+    const dateHeader = currentDay.data
+        ? `${currentDay.dia} • ${currentDay.data}`
+        : currentDay.dia;
 
     function handlePreviousDay() {
-        if (dayIndex > 0) {
-            setDayIndex(dayIndex - 1);
+        if (safeIndex > 0) {
+            setDayIndex(safeIndex - 1);
         }
     }
 
     function handleNextDay() {
-        if (dayIndex < menuDays.length - 1) {
-            setDayIndex(dayIndex + 1);
+        if (safeIndex < menuDays.length - 1) {
+            setDayIndex(safeIndex + 1);
         }
     }
 
     return (
         <View style={styles.card}>
-            <View style={styles.daySelectorContainer}>
-                <TouchableOpacity onPress={handlePreviousDay} disabled={dayIndex === 0}>
-                    <Feather name="arrow-left" size={24} color={dayIndex === 0 ? "#ccc" : "#000"} />
+            {cardapio.semana ? (
+                <Text style={styles.weekSubtitle}>{cardapio.semana}</Text>
+            ) : null}
+
+            <View style={styles.mealSwitchContainer}>
+                <TouchableOpacity
+                    style={[
+                        styles.mealButton,
+                        tipoRefeicao === "almoco" && styles.mealButtonActive,
+                    ]}
+                    onPress={() => handleSelectTipo("almoco")}
+                    activeOpacity={0.75}
+                >
+                    <Text
+                        style={[
+                            styles.mealButtonText,
+                            tipoRefeicao === "almoco" && styles.mealButtonTextActive,
+                        ]}
+                    >
+                        Almoço
+                    </Text>
                 </TouchableOpacity>
 
-                <Text style={styles.daySelectorText}>{currentDay.dateLabel}</Text>
-
-                <TouchableOpacity onPress={handleNextDay} disabled={dayIndex === menuDays.length - 1}>
-                    <Feather name="arrow-right" size={24} color={dayIndex === menuDays.length - 1 ? "#ccc" : "#000"} />
+                <TouchableOpacity
+                    style={[
+                        styles.mealButton,
+                        tipoRefeicao === "jantar" && styles.mealButtonActive,
+                    ]}
+                    onPress={() => handleSelectTipo("jantar")}
+                    activeOpacity={0.75}
+                >
+                    <Text
+                        style={[
+                            styles.mealButtonText,
+                            tipoRefeicao === "jantar" && styles.mealButtonTextActive,
+                        ]}
+                    >
+                        Jantar
+                    </Text>
                 </TouchableOpacity>
             </View>
 
-            {currentDay.categories.map((categoria, index) => (
-                <View key={index} style={styles.categoryContainer}>
-                    <Text style={styles.categoryTitle}>{categoria.title}</Text>
+            {refeicaoAtual?.horario ? (
+                <Text style={styles.hoursText}>Horário: {refeicaoAtual.horario}</Text>
+            ) : null}
 
-                    <View style={styles.itemsContainer}>
-                        {categoria.items.map((item, itemIndex) => (
-                            <Text key={itemIndex} style={styles.itemText}>{item}</Text>
-                        ))}
-                    </View>
+            <View style={styles.daySelectorContainer}>
+                <TouchableOpacity onPress={handlePreviousDay} disabled={safeIndex === 0}>
+                    <Feather
+                        name="arrow-left"
+                        size={24}
+                        color={safeIndex === 0 ? "#ccc" : "#000"}
+                    />
+                </TouchableOpacity>
+
+                <Text style={styles.daySelectorText}>{dateHeader}</Text>
+
+                <TouchableOpacity
+                    onPress={handleNextDay}
+                    disabled={safeIndex === menuDays.length - 1}
+                >
+                    <Feather
+                        name="arrow-right"
+                        size={24}
+                        color={safeIndex === menuDays.length - 1 ? "#ccc" : "#000"}
+                    />
+                </TouchableOpacity>
+            </View>
+
+            {currentDay.feriado ? (
+                <View style={styles.holidayBox}>
+                    <Text style={styles.holidayTitle}>FERIADO</Text>
+                    <Text style={styles.emptyText}>
+                        Não haverá funcionamento do RU nesta data.
+                    </Text>
                 </View>
-            ))}
+            ) : currentDay.itens.length === 0 ? (
+                <Text style={styles.emptyText}>
+                    Cardápio ainda não importado para este dia.
+                </Text>
+            ) : (
+                currentDay.itens.map((item, index) => (
+                    <View key={`${item.categoria}-${index}`} style={styles.categoryContainer}>
+                        <Text style={styles.categoryTitle}>{item.categoria}</Text>
+                        <View style={styles.itemsContainer}>
+                            <Text style={styles.itemText}>{item.descricao}</Text>
+                        </View>
+                    </View>
+                ))
+            )}
         </View>
     );
 }
@@ -123,42 +194,93 @@ const styles = StyleSheet.create({
         padding: 24,
         borderTopLeftRadius: 40,
         borderTopRightRadius: 40,
-        paddingTop: 32,
+        paddingTop: 28,
+    },
+    weekSubtitle: {
+        fontSize: 13,
+        fontWeight: "600",
+        color: "#505860",
+        textAlign: "center",
+        marginBottom: 14,
+    },
+    mealSwitchContainer: {
+        flexDirection: "row",
+        backgroundColor: "#EFECE2",
+        borderRadius: 20,
+        padding: 4,
+        marginBottom: 12,
+    },
+    mealButton: {
+        flex: 1,
+        paddingVertical: 8,
+        borderRadius: 16,
+        alignItems: "center",
+    },
+    mealButtonActive: {
+        backgroundColor: "#000",
+    },
+    mealButtonText: {
+        fontSize: 14,
+        fontWeight: "600",
+        color: "#333",
+    },
+    mealButtonTextActive: {
+        color: "#FCFAF4",
+    },
+    hoursText: {
+        fontSize: 13,
+        color: "#505860",
+        textAlign: "center",
+        marginBottom: 20,
     },
     daySelectorContainer: {
         flexDirection: "row",
         justifyContent: "space-between",
         alignItems: "center",
-        paddingHorizontal: 32,
-        marginBottom: 32,
+        paddingHorizontal: 16,
+        marginBottom: 28,
     },
     daySelectorText: {
-        fontSize: 20,
+        fontSize: 18,
         fontWeight: "bold",
         color: "#000",
+        textAlign: "center",
+        flex: 1,
+        marginHorizontal: 8,
+    },
+    holidayBox: {
+        alignItems: "center",
+        paddingVertical: 24,
+    },
+    holidayTitle: {
+        fontSize: 20,
+        fontWeight: "bold",
+        color: "#B00020",
+        marginBottom: 6,
     },
     categoryContainer: {
-        marginBottom: 24,
+        marginBottom: 22,
     },
     categoryTitle: {
-        fontSize: 20,
+        fontSize: 18,
         fontWeight: "bold",
         color: "#000",
-        marginBottom: 8,
+        marginBottom: 6,
     },
     itemsContainer: {
         alignItems: "center",
     },
     itemText: {
-        fontSize: 16,
+        fontSize: 15,
         color: "#333",
-        marginBottom: 4,
+        textAlign: "center",
+        lineHeight: 21,
     },
     emptyText: {
         fontSize: 14,
         color: "#888",
         fontStyle: "italic",
         textAlign: "center",
-        marginTop: 12,
+        marginTop: 8,
     },
 });
